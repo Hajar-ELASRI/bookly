@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title description">
+  <title id="title">Bookly</title>
+  <desc id="description">An open book beneath a golden reading spark</desc>
+  <circle cx="32" cy="32" r="30" fill="#11151a" stroke="#ffe83b" stroke-width="1.5"/>
+  <path d="M32 31.5c-4.5-5.2-10.7-7.8-18.5-7.8v19.6c7.7 0 13.9 2.5 18.5 7.4 4.6-4.9 10.8-7.4 18.5-7.4V23.7c-7.8 0-14 2.6-18.5 7.8Z" fill="#e9e0cb"/>
+  <path d="M32 31.5v19.2M16.5 39.6c6.1.4 11.3 2.2 15.5 5.5m15.5-5.5c-6.1.4-11.3 2.2-15.5 5.5" fill="none" stroke="#11151a" stroke-linecap="round" stroke-width="1.5"/>
+  <path d="M32 8.5c.9 5 3.4 7.5 8.4 8.4-5 .9-7.5 3.4-8.4 8.4-.9-5-3.4-7.5-8.4-8.4 5-.9 7.5-3.4 8.4-8.4Z" fill="#ffe83b"/>
+  <path d="M19.7 14.2l2.8 2.8M44.3 14.2 41.5 17" stroke="#ffe83b" stroke-linecap="round" stroke-width="1.6"/>
+</svg>

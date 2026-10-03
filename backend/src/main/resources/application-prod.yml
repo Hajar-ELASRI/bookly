@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${BOOKLY_DB_HOST}:${BOOKLY_DB_PORT:5432}/${BOOKLY_DB_NAME}
+    username: ${BOOKLY_DB_USERNAME}
+    password: ${BOOKLY_DB_PASSWORD}
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax

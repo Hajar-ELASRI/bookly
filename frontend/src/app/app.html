@@ -1,0 +1,224 @@
+<main class="bookly-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="Bookly home">
+      <span class="brand-mark" aria-hidden="true"><img src="/bookly-mark.svg" alt="" width="52" height="52" /></span>
+      <span class="brand-name" translate="no">BOOKLY</span>
+    </a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <a href="#discover" [class.active]="activeSection === 'discover'" [attr.aria-current]="activeSection === 'discover' ? 'page' : null">Discover</a>
+      <a href="#shelf" [class.active]="activeSection === 'shelf'" [attr.aria-current]="activeSection === 'shelf' ? 'page' : null">My shelf</a>
+      <a href="#classics" [class.active]="activeSection === 'classics'" [attr.aria-current]="activeSection === 'classics' ? 'page' : null">Reading room</a>
+      <a href="#journal" [class.active]="activeSection === 'journal'" [attr.aria-current]="activeSection === 'journal' ? 'page' : null">Journal</a>
+    </nav>
+    @if (currentUser) {
+      <button class="header-cta" type="button" (click)="signOut()" [disabled]="isSigningOut">{{ isSigningOut ? 'Signing out…' : 'Sign out' }}</button>
+    } @else {
+      <button class="header-cta" type="button" (click)="openAuthDialog('login')">Sign in <span aria-hidden="true">↗</span></button>
+    }
+  </header>
+
+  <section class="hero" id="home" aria-labelledby="hero-title">
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-orbit"></div>
+      <img class="hero-real-cover" [src]="coverUrl(featuredBook.coverId, 'L')" alt="" width="600" height="900" fetchpriority="high" />
+      <div class="hero-glow"></div>
+    </div>
+    <div class="hero-copy">
+      <p class="hero-kicker"><span class="spark" aria-hidden="true">✳</span> Tonight's featured book</p>
+      <h1 id="hero-title">The Left Hand<br />of Darkness</h1>
+      <p class="hero-description">Cross the ice of Winter with Ursula K. Le Guin’s landmark story of loyalty, identity, and what it means to be human.</p>
+      <div class="hero-meta"><span>URSULA K. LE GUIN</span><i></i><span>FIRST PUBLISHED 1969</span></div>
+      <div class="hero-actions">
+        <a class="button button-yellow" href="#discover"><span aria-hidden="true">▸</span> Start exploring</a>
+        <button class="button button-outline" type="button" (click)="importDiscoveredBook(featuredBook)" [disabled]="isDiscoverySaved(featuredBook.workKey) || importingWorkKey !== null">{{ isDiscoverySaved(featuredBook.workKey) ? 'On my shelf' : 'Save this book' }} <span aria-hidden="true">＋</span></button>
+      </div>
+    </div>
+    <div class="hero-caption"><span>BOOKLY SELECTS</span><span class="caption-line"></span><span>SCIENCE FICTION</span></div>
+  </section>
+
+  <div id="main-content" tabindex="-1"></div>
+  <section class="shelf-section discovery reveal-section" id="discover" aria-labelledby="discover-title">
+    <div class="section-topline"><div><p class="eyebrow">Curated from Open Library</p><h2 id="discover-title">Find the book<br />you’ll talk about next.</h2></div><div class="discovery-tools"><form class="discovery-search" role="search" (ngSubmit)="searchDiscovery()"><input name="discovery-query" type="search" autocomplete="off" aria-label="Search real books by title or author" placeholder="Search by title or author…" maxlength="80" [value]="discoveryQuery" (input)="discoveryQuery = $any($event.target).value" /><button type="submit" [disabled]="isDiscoveryLoading">Find books</button></form><div class="rail-controls" aria-label="Browse recommendations"><button type="button" aria-label="Show previous books" (click)="scrollDiscovery(-1)">←</button><button type="button" aria-label="Show next books" (click)="scrollDiscovery(1)">→</button></div></div></div>
+    @if (discoveryError) { <p class="api-error" role="alert">{{ discoveryError }}</p> }
+    @if (isDiscoveryLoading) {
+      <p class="shelf-message" aria-live="polite">Finding books and covers…</p>
+    } @else if (discoveryBooks.length === 0 && !discoveryError) {
+      <p class="shelf-message">No covered books found. Try a title or author.</p>
+    } @else {
+      <div #discoveryRail class="book-rail" tabindex="0" aria-label="Recommended books">
+        @for (book of discoveryBooks; track book.workKey) {
+          <article class="recommendation">
+            <button class="real-cover cover-button" type="button" (click)="openBookDetails(book)" [attr.aria-label]="'Open details for ' + book.title"><img [src]="coverUrl(book.coverId, 'L')" [alt]="'Cover of ' + book.title" width="600" height="900" loading="lazy" decoding="async" /><span class="cover-command">View book</span></button>
+            <div class="recommendation-info">
+              <button class="title-button" type="button" (click)="openBookDetails(book)"><h3>{{ book.title }}</h3></button>
+              <div class="book-meta"><span>{{ book.author }}</span>@if (book.firstPublishYear) { <time>{{ book.firstPublishYear }}</time> }</div>
+              <button class="shelf-action" type="button" (click)="importDiscoveredBook(book)" [disabled]="isDiscoverySaved(book.workKey) || importingWorkKey !== null"><span aria-hidden="true">{{ isDiscoverySaved(book.workKey) ? '✓' : '+' }}</span>{{ isDiscoverySaved(book.workKey) ? 'On my shelf' : importingWorkKey === book.workKey ? 'Saving…' : 'Add to shelf' }}</button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+    <p class="source-credit">Book data and covers from <a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer">Open Library</a>.</p>
+  </section>
+
+  <section class="shelf-section personal-shelf reveal-section" id="shelf" aria-labelledby="shelf-title">
+    <div class="section-topline"><div><p class="eyebrow">Your reading collection</p><h2 id="shelf-title">My shelf <span class="count">{{ savedBooks.length }}</span></h2></div><a class="text-link" href="#catalogue">Browse the catalogue <span aria-hidden="true">↗</span></a></div>
+    @if (!currentUser) {
+      <div class="empty-shelf empty-shelf-guest"><span class="empty-shelf-mark" aria-hidden="true">✳</span><div class="empty-shelf-copy"><h3>A shelf that belongs to you.</h3><p>Save favourites, track what you’re reading, and keep every note together.</p></div><ul class="shelf-benefits" aria-label="Shelf features"><li>Save books</li><li>Track progress</li><li>Keep notes</li></ul><button class="button button-yellow" type="button" (click)="openAuthDialog('login')">Sign in <span aria-hidden="true">↗</span></button></div>
+    } @else if (isShelfLoading) {
+      <p class="shelf-message">Opening your shelf…</p>
+    } @else if (savedBooks.length === 0) {
+      <div class="empty-shelf"><span aria-hidden="true">✳</span><div><h3>Make this shelf yours.</h3><p>Choose a book from the catalogue or add one of your own.</p></div><a class="button button-yellow" href="#catalogue">Find a book <span aria-hidden="true">↗</span></a></div>
+    } @else {
+      <div class="owned-books">
+        @for (book of savedBooks; track book.id; let index = $index) {
+          <article class="owned-book" [style.--cover-hue]="(index * 47 + 28) % 360">
+            <button class="owned-cover cover-button" type="button" (click)="openBookDetails(book)" [attr.aria-label]="'Open details for ' + book.title">@if (book.coverId !== null) { <img [src]="coverUrl(book.coverId)" [alt]="'Cover of ' + book.title" width="160" height="240" loading="lazy" /> } @else { <span aria-hidden="true">{{ initials(book.title) }}</span><small>{{ book.author }}</small> }</button>
+            <div class="owned-book-copy"><button class="title-button" type="button" (click)="openBookDetails(book)"><h3>{{ book.title }}</h3></button><p>{{ book.author }}</p>@if (book.readingStatus) { <span class="reading-state">{{ book.readingStatus === 'WANT_TO_READ' ? 'Want to read' : book.readingStatus === 'READING' ? 'Reading now' : 'Finished' }}</span> }<button class="shelf-action" type="button" (click)="removeSavedBook(book.id)" [disabled]="savingBookId !== null" [attr.aria-label]="'Remove ' + book.title + ' from my shelf'">{{ savingBookId === book.id ? 'Removing…' : 'Remove from shelf' }}</button></div>
+          </article>
+        }
+      </div>
+    }
+    @if (shelfError) { <p class="api-error" role="alert">{{ shelfError }}</p> }
+  </section>
+
+  <section class="shelf-section catalogue-section reveal-section" id="catalogue" aria-labelledby="catalogue-title">
+    <div class="section-topline"><div><p class="eyebrow">Books shared by readers</p><h2 id="catalogue-title">The catalogue <span class="count">{{ books.length }}</span></h2></div><label class="search-box"><span aria-hidden="true">⌕</span><input name="catalogue-query" autocomplete="off" aria-label="Search the catalogue" type="search" placeholder="Find a title or author…" [value]="searchQuery" (input)="searchQuery = $any($event.target).value" /></label></div>
+    @if (isLoading) {
+      <p class="shelf-message">Loading books…</p>
+    } @else if (books.length === 0) {
+      <p class="shelf-message">No books yet. Add the first one below.</p>
+    } @else if (filteredBooks.length === 0) {
+      <p class="shelf-message">No books match “{{ searchQuery }}”. Try another title or author.</p>
+    } @else {
+      <div class="owned-books">
+        @for (book of filteredBooks; track book.id; let index = $index) {
+          <article class="owned-book" [style.--cover-hue]="(index * 47 + 28) % 360">
+            <button class="owned-cover cover-button" type="button" (click)="openBookDetails(book)" [attr.aria-label]="'Open details for ' + book.title">@if (book.coverId !== null) { <img [src]="coverUrl(book.coverId)" [alt]="'Cover of ' + book.title" width="160" height="240" loading="lazy" /> } @else { <span aria-hidden="true">{{ initials(book.title) }}</span><small>{{ book.author }}</small> }</button>
+            <div class="owned-book-copy"><button class="title-button" type="button" (click)="openBookDetails(book)"><h3>{{ book.title }}</h3></button><p>{{ book.author }}</p><button class="shelf-action" type="button" (click)="saveBook(book)" [disabled]="isSaved(book.id) || savingBookId !== null" [attr.aria-label]="isSaved(book.id) ? book.title + ' is on my shelf' : 'Save ' + book.title + ' to my shelf'">{{ isSaved(book.id) ? 'On my shelf' : savingBookId === book.id ? 'Saving…' : 'Save to my shelf' }}</button></div>
+          </article>
+        }
+      </div>
+    }
+    @if (catalogueError) { <p class="api-error" role="alert">{{ catalogueError }}</p> }
+  </section>
+
+  <section class="reading-room reveal-section" id="classics" aria-labelledby="room-title">
+    <div class="room-copy"><p class="eyebrow">For book-obsessed readers</p><h2 id="room-title">Read a little.<br />Feel a lot.</h2><p>Keep the books you love close, find your next great read, and make room for the stories that change everything.</p><a class="button button-yellow" href="#add-book">Build your shelf <span aria-hidden="true">↗</span></a></div>
+    <div class="room-art" aria-hidden="true"><span class="room-star star-one">✳</span><span class="room-star star-two">✴</span><span class="room-quote">“A reader lives<br />a thousand lives<br />before he dies.”</span><span class="room-attribution">— GEORGE R. R. MARTIN</span><div class="room-book room-book-one"></div><div class="room-book room-book-two"></div><div class="room-book room-book-three"></div></div>
+  </section>
+
+  <section class="journal-section reveal-section" [class.journal-guest]="!currentUser" id="journal" aria-labelledby="journal-title">
+    <div class="journal-compose">
+      <h2 id="journal-title">Reading journal</h2>
+      <p>Keep a thought from the pages you don’t want to forget.</p>
+      @if (!currentUser) {
+        <button class="button button-yellow" type="button" (click)="openAuthDialog('login')">Sign in to write <span aria-hidden="true">↗</span></button>
+      } @else if (savedBooks.length === 0) {
+        <p class="journal-hint">Save a book to your shelf before writing your first note.</p>
+        <a class="text-link" href="#catalogue">Find a book <span aria-hidden="true">↗</span></a>
+      } @else {
+        <form [formGroup]="noteForm" (ngSubmit)="addNote()">
+          <div class="field"><label for="note-book">Book</label><select id="note-book" name="note-book" formControlName="bookId"><option value="">Choose a book</option>@for (book of savedBooks; track book.id) { <option [value]="book.id">{{ book.title }}</option> }</select>@if (noteForm.controls.bookId.touched && noteForm.controls.bookId.invalid) { <span class="field-error">Choose a book from your shelf.</span> }</div>
+          <div class="field"><label for="note-content">Your note</label><textarea id="note-content" name="note-content" formControlName="content" maxlength="2000" rows="5" placeholder="What stayed with you?…"></textarea>@if (noteForm.controls.content.touched && noteForm.controls.content.invalid) { <span class="field-error">Write a note of up to 2,000 characters.</span> }</div>
+          <button class="button button-yellow" type="submit" [disabled]="isNoteSubmitting">{{ isNoteSubmitting ? 'Saving…' : 'Save note' }}</button>
+        </form>
+      }
+      @if (journalError) { <p class="api-error" role="alert">{{ journalError }}</p> }
+    </div>
+    <div class="journal-entries" aria-live="polite">
+      @if (!currentUser) {
+        <article class="journal-preview"><p>Private reading note</p><blockquote>“Keep the lines, questions, and ideas you want to return to.”</blockquote><span>Organised by book</span></article>
+      } @else if (isNotesLoading) {
+        <p class="journal-empty">Opening your journal…</p>
+      } @else if (notes.length === 0) {
+        <p class="journal-empty">No notes yet. A line is enough to begin.</p>
+      } @else {
+        @for (note of notes; track note.id) {
+          <article class="journal-entry"><p class="journal-entry-book">{{ note.bookTitle }} <span>by {{ note.bookAuthor }}</span></p><p class="journal-entry-text">{{ note.content }}</p><time [attr.datetime]="note.createdAt">{{ note.createdAt | date:'mediumDate' }}</time></article>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="add-section reveal-section" [class.add-guest]="!currentUser" id="add-book" aria-labelledby="add-title">
+    <div><p class="eyebrow">Make it yours</p><h2 id="add-title">Add a book<br />to your shelf.</h2><p>Start with the title and author. Your collection grows from here.</p></div>
+    @if (currentUser) {
+    <form [formGroup]="bookForm" (ngSubmit)="addBook()">
+      <div class="field"><label for="title">Book title</label><input id="title" name="book-title" type="text" formControlName="title" maxlength="255" autocomplete="off" placeholder="The book you can’t stop thinking about…" />@if (bookForm.controls.title.touched && bookForm.controls.title.hasError('required')) { <span class="field-error">Enter a title.</span> }</div>
+      <div class="field"><label for="author">Author</label><input id="author" name="book-author" type="text" formControlName="author" maxlength="255" autocomplete="off" placeholder="Who wrote it?…" />@if (bookForm.controls.author.touched && bookForm.controls.author.hasError('required')) { <span class="field-error">Enter an author.</span> }</div>
+      <button class="button button-yellow" type="submit" [disabled]="isSubmitting">{{ isSubmitting ? 'Adding book…' : 'Add to my shelf' }} <span aria-hidden="true">＋</span></button>
+      @if (errorMessage) { <p class="api-error" role="alert">{{ errorMessage }}</p> }
+    </form>
+    } @else {
+      <div class="auth-prompt"><p>Sign in to add books and keep building your collection.</p><button class="button button-yellow" type="button" (click)="openAuthDialog('login')">Sign in to continue <span aria-hidden="true">↗</span></button></div>
+    }
+  </section>
+
+  <footer class="site-footer"><a class="brand" href="#home" aria-label="Bookly home"><span class="brand-mark" aria-hidden="true"><img src="/bookly-mark.svg" alt="" width="42" height="42" /></span><span class="brand-name" translate="no">BOOKLY</span></a><p>A home for the stories that stay.</p><span>Made for readers · {{ currentYear }}</span></footer>
+
+  <dialog #bookDialog class="book-dialog" aria-labelledby="book-detail-title">
+    <button class="book-dialog-close" type="button" aria-label="Close book details" (click)="closeBookDetails()">×</button>
+    @if (isDetailsLoading) {
+      <div class="detail-loading"><span aria-hidden="true">B</span><p>Opening the book…</p></div>
+    } @else if (selectedBook) {
+      <article class="book-detail">
+        <div class="detail-cover-column">
+          @if (selectedBook.coverId > 0) {
+            <img class="detail-cover" [src]="coverUrl(selectedBook.coverId, 'L')" [alt]="'Cover of ' + selectedBook.title" width="600" height="900" />
+          } @else {
+            <div class="detail-cover detail-cover-fallback"><span>{{ initials(selectedBook.title) }}</span></div>
+          }
+          @if (selectedBook.workKey) {
+            <a class="open-library-link" [href]="'https://openlibrary.org/works/' + selectedBook.workKey" target="_blank" rel="noopener noreferrer">View source at Open Library</a>
+          }
+        </div>
+        <div class="detail-reading-column">
+          <p class="detail-author">{{ selectedBook.author }}</p>
+          <h2 id="book-detail-title">{{ selectedBook.title }}</h2>
+          @if (selectedBook.firstPublishYear) { <p class="detail-year">First published {{ selectedBook.firstPublishYear }}</p> }
+          @if (selectedBook.subjects.length) { <div class="detail-subjects" aria-label="Book subjects">@for (subject of selectedBook.subjects; track subject) { <span>{{ subject }}</span> }</div> }
+          <div class="detail-description">
+            @if (selectedBook.description) { <p>{{ selectedBook.description }}</p> } @else { <p>No description is available for this book yet.</p> }
+          </div>
+
+          @if (!selectedShelfBook) {
+            <button class="button button-yellow detail-save" type="button" (click)="saveSelectedBook()" [disabled]="(!selectedBook.workKey && !selectedLocalBook) || importingWorkKey !== null || savingBookId !== null">{{ importingWorkKey || savingBookId ? 'Saving…' : 'Save to my shelf' }}</button>
+          } @else {
+            <div class="status-panel">
+              <p>Where are you with this book?</p>
+              <div class="status-options" role="group" aria-label="Reading status">
+                <button type="button" (click)="updateReadingStatus('WANT_TO_READ')" [class.active]="selectedShelfBook.readingStatus === 'WANT_TO_READ'" [disabled]="isStatusUpdating">Want to read</button>
+                <button type="button" (click)="updateReadingStatus('READING')" [class.active]="selectedShelfBook.readingStatus === 'READING'" [disabled]="isStatusUpdating">Reading</button>
+                <button type="button" (click)="updateReadingStatus('FINISHED')" [class.active]="selectedShelfBook.readingStatus === 'FINISHED'" [disabled]="isStatusUpdating">Finished</button>
+              </div>
+            </div>
+            <section class="detail-notes" aria-labelledby="detail-notes-title">
+              <h3 id="detail-notes-title">My notes</h3>
+              @if (selectedBookNotes.length === 0) { <p>No notes for this book yet. Use the reading journal to keep your first thought.</p> }
+              @for (note of selectedBookNotes; track note.id) { <blockquote>{{ note.content }}<time [attr.datetime]="note.createdAt">{{ note.createdAt | date:'mediumDate' }}</time></blockquote> }
+            </section>
+          }
+          @if (detailsError) { <p class="api-error" role="alert">{{ detailsError }}</p> }
+        </div>
+      </article>
+    } @else if (detailsError) {
+      <div class="detail-loading"><p class="api-error" role="alert">{{ detailsError }}</p><button class="button button-outline" type="button" (click)="closeBookDetails()">Close</button></div>
+    }
+  </dialog>
+
+  <dialog #authDialog class="auth-dialog" aria-labelledby="auth-title">
+    <button class="dialog-close" type="button" aria-label="Close sign-in dialog" (click)="closeAuthDialog()">×</button>
+    <p class="eyebrow">Your reading life, yours</p>
+    <h2 id="auth-title">{{ authMode === 'login' ? 'Welcome back.' : 'Join the reading room.' }}</h2>
+    <p class="dialog-description">{{ authMode === 'login' ? 'Sign in to add books to your shelf.' : 'Create an account to start building your shelf.' }}</p>
+    <form [formGroup]="authForm" (ngSubmit)="submitAuth()" novalidate>
+      <div class="field"><label for="auth-email">Email</label><input id="auth-email" name="email" type="email" formControlName="email" autocomplete="email" spellcheck="false" />@if (authForm.controls.email.touched && authForm.controls.email.invalid) { <span class="field-error">Enter a valid email address.</span> }</div>
+      <div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" formControlName="password" [attr.autocomplete]="authMode === 'login' ? 'current-password' : 'new-password'" />@if (authForm.controls.password.touched && authForm.controls.password.hasError('required')) { <span class="field-error">Enter your password.</span> } @else if (authMode === 'register' && authForm.controls.password.touched && authForm.controls.password.hasError('minlength')) { <span class="field-error">Use at least 12 characters.</span> }</div>
+      <button class="button button-yellow auth-submit" type="submit" [disabled]="isAuthSubmitting">{{ isAuthSubmitting ? 'Please wait…' : authMode === 'login' ? 'Sign in' : 'Create account' }}</button>
+      @if (authError) { <p class="auth-error" role="alert">{{ authError }}</p> }
+    </form>
+    <p class="auth-switch">{{ authMode === 'login' ? 'New to Bookly?' : 'Already have an account?' }} <button type="button" (click)="openAuthDialog(authMode === 'login' ? 'register' : 'login')">{{ authMode === 'login' ? 'Create an account' : 'Sign in' }}</button></p>
+  </dialog>
+</main>

@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: bookly-api
+  profiles:
+    default: local
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax

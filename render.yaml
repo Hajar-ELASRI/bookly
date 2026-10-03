@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: bookly-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=75.0 -XX:+UseContainerSupport
+      - key: BOOKLY_DB_HOST
+        fromDatabase:
+          name: bookly-db
+          property: host
+      - key: BOOKLY_DB_PORT
+        fromDatabase:
+          name: bookly-db
+          property: port
+      - key: BOOKLY_DB_NAME
+        fromDatabase:
+          name: bookly-db
+          property: database
+      - key: BOOKLY_DB_USERNAME
+        fromDatabase:
+          name: bookly-db
+          property: user
+      - key: BOOKLY_DB_PASSWORD
+        fromDatabase:
+          name: bookly-db
+          property: password
+
+databases:
+  - name: bookly-db
+    databaseName: bookly
+    user: bookly
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "17"
+    ipAllowList: []

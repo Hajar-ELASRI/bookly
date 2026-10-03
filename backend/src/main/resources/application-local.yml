@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: ${BOOKLY_DB_URL:jdbc:postgresql://localhost:5432/bookly}
+    username: ${BOOKLY_DB_USERNAME:bookly}
+    password: ${BOOKLY_DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
